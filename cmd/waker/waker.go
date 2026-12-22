@@ -5,11 +5,10 @@ import (
 	"log"
 	"os"
 
-	remote_http "github.com/maxime915/waker/cmd/remote-http"
-	send_wol "github.com/maxime915/waker/cmd/send-wol"
-	serve_http "github.com/maxime915/waker/cmd/serve-http"
-
-	serve_telegram "github.com/maxime915/waker/cmd/serve-telegram"
+	"github.com/maxime915/waker/internal/remotehttp"
+	"github.com/maxime915/waker/internal/sendwol"
+	"github.com/maxime915/waker/internal/servehttp"
+	"github.com/maxime915/waker/internal/servetelegram"
 	"github.com/voxelbrain/goptions"
 	"gopkg.in/natefinch/lumberjack.v2"
 )
@@ -24,20 +23,20 @@ func main() {
 
 		goptions.Verbs
 
-		ServeHTTP     serve_http.VerbArguments     `goptions:"serve-http"`
-		SendWOL       send_wol.VerbArguments       `goptions:"send-wol"`
-		GetHTTP       remote_http.VerbArguments    `goptions:"remote-http"`
-		ServeTelegram serve_telegram.VerbArguments `goptions:"serve-telegram"`
+		ServeHTTP     servehttp.VerbArguments     `goptions:"serve-http"`
+		SendWOL       sendwol.VerbArguments       `goptions:"send-wol"`
+		GetHTTP       remotehttp.VerbArguments    `goptions:"remote-http"`
+		ServeTelegram servetelegram.VerbArguments `goptions:"serve-telegram"`
 	}{
 		// Default values
-		ServeHTTP: serve_http.VerbArguments{
+		ServeHTTP: servehttp.VerbArguments{
 			BindingAddress: "0:0",
 			Broadcast:      defaultBroadcast,
 		},
-		SendWOL: send_wol.VerbArguments{
+		SendWOL: sendwol.VerbArguments{
 			Broadcast: defaultBroadcast,
 		},
-		ServeTelegram: serve_telegram.VerbArguments{
+		ServeTelegram: servetelegram.VerbArguments{
 			Broadcast: defaultBroadcast,
 		},
 	}

@@ -1,6 +1,6 @@
-// waker-telegram : Telegram bot to send WOL on demand
-
-package serve_telegram
+// Package servetelegram implements the serve-telegram verb: a Telegram bot that
+// sends magic packets on demand.
+package servetelegram
 
 import (
 	"fmt"
@@ -16,7 +16,7 @@ import (
 	telegram "gopkg.in/tucnak/telebot.v3"
 )
 
-const user_key = "user_key"
+const userKey = "user_key" // key name kept for existing stores
 
 type VerbArguments struct {
 	Token     string `goptions:"--token, obligatory, description='Telegram API token for the bot'"`
@@ -31,11 +31,7 @@ type VerbArguments struct {
 func (va VerbArguments) Execute() {
 
 	if va.InMemory != (len(va.StorePath) == 0) {
-		log.Fatalf("exactly only one of --store-path='%v' , --in-memory='%v' must be set", va.StorePath, va.InMemory)
-	}
-
-	if !va.InMemory && len(va.StorePath) == 0 {
-		log.Fatalf("only one of --store-path='%v' , --in-memory='%v' must be set", va.StorePath, va.InMemory)
+		log.Fatalf("exactly one of --store-path='%v' , --in-memory='%v' must be set", va.StorePath, va.InMemory)
 	}
 
 	options := badger.DefaultOptions(va.StorePath).WithInMemory(va.InMemory)
@@ -76,18 +72,18 @@ func (va VerbArguments) Execute() {
 	// Add authentication middleware: only one user has access to the bot
 	bot.Use(func(next telegram.HandlerFunc) telegram.HandlerFunc {
 		return func(ctx telegram.Context) error {
-			chat_id := fmt.Sprint(ctx.Chat().ID)
+			chatID := fmt.Sprint(ctx.Chat().ID)
 			authenticated := false
 
 			err := db.Update(func(txn *badger.Txn) error {
 
 				// fetch data
-				fetched_id, err := txn.Get([]byte(user_key))
+				fetchedID, err := txn.Get([]byte(userKey))
 
 				// no user -> save this as the user
 				if err == badger.ErrKeyNotFound {
 					// insert it
-					err = txn.Set([]byte(user_key), []byte(chat_id))
+					err = txn.Set([]byte(userKey), []byte(chatID))
 					if err != nil {
 						return err
 					}
@@ -97,15 +93,13 @@ func (va VerbArguments) Execute() {
 					return nil
 				}
 
+				if err != nil {
+					return err
+				}
+
 				// compare the chat with the saved user
-				return fetched_id.Value(func(val []byte) error {
-					// no value found: no user will ever be able to login
-					if val == nil {
-						log.Fatal(fmt.Errorf("no value found for key %v", user_key))
-					}
-
-					authenticated = string(val) == chat_id
-
+				return fetchedID.Value(func(val []byte) error {
+					authenticated = string(val) == chatID
 					return nil
 				})
 			})
@@ -119,7 +113,7 @@ func (va VerbArguments) Execute() {
 				return next(ctx)
 			}
 
-			log.Printf("unauthorized loggin attempt (chat id: %v, username: %v, firstname: %v, lastname: %v)", chat_id, ctx.Chat().Username, ctx.Chat().FirstName, ctx.Chat().LastName)
+			log.Printf("unauthorized login attempt (chat id: %v, username: %v, firstname: %v, lastname: %v)", chatID, ctx.Chat().Username, ctx.Chat().FirstName, ctx.Chat().LastName)
 
 			_, err = bot.Send(ctx.Sender(), "Sorry, this bot is private.")
 			return err

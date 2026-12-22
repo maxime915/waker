@@ -55,11 +55,13 @@ Logs are written to stderr, unless `--logfile` is given (rotated, 50 MB, 3 backu
 
 ### serve-http
 
-- `GET /wake/<MAC>` wakes one of the configured targets (the MAC must be written exactly as given to `--target`).
+- `GET /wake/<MAC>` wakes one of the configured targets. Any notation accepted by Go's `net.ParseMAC` works (`aa:bb:…`, `AA-BB-…`, `aabb.ccdd.eeff`); only 6-byte Ethernet addresses are accepted.
 - `GET /wake` wakes the target if only one is configured, and returns 400 otherwise.
 - `GET /kill` stops the server if `--killable` is set, and returns 400 otherwise.
 
 Success returns "200 - Magic packet sent"; a send failure returns "500 - Error while sending magic packet (see logs)".
+
+The server stops gracefully on SIGINT/SIGTERM or `/kill`, letting in-flight requests finish.
 
 **Warning:** the HTTP server has no authentication. Do not expose it outside a trusted network.
 
@@ -104,4 +106,4 @@ fi
 While waker is built with safety concerns in mind, some errors might still come up at run-time and be logged (to stderr, or to `--logfile`), here are the main causes : 
 - inability to write an UDP datagram to the broadcast address
 - inability to write an HTTP response
-- any error from `http.Serve`
+- any error from the HTTP server

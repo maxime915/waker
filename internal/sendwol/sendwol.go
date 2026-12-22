@@ -1,6 +1,6 @@
-// waker : send one magic packet to a target (MAC address) on a network
-
-package send_wol
+// Package sendwol implements the send-wol verb: it sends one magic packet to a
+// target on the local network.
+package sendwol
 
 import (
 	"fmt"

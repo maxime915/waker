@@ -26,3 +26,6 @@ jobs:
 
     - name: Test
       run: go test -race -v ./...
+
+    - name: Staticcheck
+      run: go run honnef.co/go/tools/cmd/staticcheck@latest ./...

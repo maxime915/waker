@@ -1,15 +1,16 @@
-// remote-http : small CLI tool to send a request to a waker server (launched via waker-http)
-
-package remote_http
+// Package remotehttp implements the remote-http verb: it asks a waker server
+// (started with serve-http) to wake a target.
+package remotehttp
 
 import (
 	"fmt"
 	"io"
 	"log"
-	"net"
 	"net/http"
 	"os"
 	"strings"
+
+	"github.com/maxime915/waker/pkg/waker"
 )
 
 type VerbArguments struct {
@@ -34,12 +35,12 @@ func buildUrl(hostname, target string) (url string, err error) {
 	}
 
 	// check target
-	_, err = net.ParseMAC(target)
+	address, err := waker.ParseMAC(target)
 	if err != nil {
 		return "", err
 	}
 
-	url += "/" + target
+	url += "/" + address.String()
 	return url, nil
 }
 

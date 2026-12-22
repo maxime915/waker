@@ -1,4 +1,4 @@
-package serve_http
+package servehttp
 
 import (
 	"net"
@@ -56,4 +56,24 @@ func TestKill(t *testing.T) {
 	assert.Equal(t, http.StatusOK, get(mux, "/kill").Code)
 	assert.Equal(t, http.StatusOK, get(mux, "/kill").Code)
 	assert.Equal(t, 2, calls)
+}
+
+func TestTargetNotation(t *testing.T) {
+	targets, err := parseTargets("00-A0-C9-14-C8-29, 00:a0:c9:14:c8:30")
+	require.NoError(t, err)
+	assert.Equal(t, []string{"00:a0:c9:14:c8:29", "00:a0:c9:14:c8:30"}, targets)
+
+	mux := newMux(targets, udpSink(t), false, func() {})
+	assert.Equal(t, http.StatusOK, get(mux, "/wake/00:a0:c9:14:c8:29").Code)
+	assert.Equal(t, http.StatusOK, get(mux, "/wake/00-A0-C9-14-C8-29").Code)
+	assert.Equal(t, http.StatusOK, get(mux, "/wake/00a0.c914.c830").Code)
+	assert.Equal(t, http.StatusBadRequest, get(mux, "/wake/00:a0:c9:14:c8:31").Code)
+	assert.Equal(t, http.StatusBadRequest, get(mux, "/wake/not-a-mac").Code)
+}
+
+func TestParseTargetsInvalid(t *testing.T) {
+	for _, list := range []string{"", "00:a0:c9:14:c8:29,", "nope", "02:00:5e:10:00:00:00:01"} {
+		_, err := parseTargets(list)
+		assert.Error(t, err, list)
+	}
 }
