@@ -27,11 +27,13 @@ Global options:
         -v, --version    Print version
         -h, --help       Show this help
             --logfile    Rolling log files
+            --config     Config file for remote-http (default: waker/config.json in the user config directory)
+        -t, --target     Target to wake if no verb is given, short for remote-http --target
 
 Verbs:
     remote-http:
-        -n, --hostname   Hostname or address (with port) of the HTTP server (*)
-        -t, --target     Target to wake. Will wake the default if not provided
+        -n, --hostname   Hostname or address (with port) of the HTTP server (default: server in the config file)
+        -t, --target     Target to wake, a MAC address or a name in the config file. Will wake the default if not provided
     send-wol:
         -t, --target     MAC address to wake up (*)
         -b, --broadcast  Broadcast address & port to send the packet (default: 192.168.0.255:9)
@@ -52,6 +54,26 @@ Verbs:
 ```
 
 Logs are written to stderr, unless `--logfile` is given (rotated, 50 MB, 3 backups).
+
+### remote-http
+
+The address of the waker server and names for its targets can be saved in a config file:
+
+```json
+{
+    "server": "192.168.0.27:9009",
+    "targets": {
+        "dtop3": "00:a0:c9:14:c8:29",
+        "nas": "00:a0:c9:14:c8:30"
+    }
+}
+```
+
+`waker remote-http -t dtop3` then wakes `00:a0:c9:14:c8:29`, and `waker -t dtop3` is short for it.
+
+- The file is `waker/config.json` in the user config directory (`$XDG_CONFIG_HOME` or `~/.config` on Linux, `~/Library/Application Support` on macOS, `%AppData%` on Windows). Use `waker --config <file>` for another one.
+- The file is only read if it is needed: `--hostname` takes precedence over the saved server, and a MAC address is used as it is.
+- The names are only known to the client. The server receives the MAC address, so write it as described for `GET /wake/<MAC>` below.
 
 ### serve-http
 
